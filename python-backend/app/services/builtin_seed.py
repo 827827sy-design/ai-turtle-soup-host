@@ -1,15 +1,13 @@
 import json
-from pathlib import Path
 
 from sqlalchemy import select
 
+from app.core.paths import get_resource_root
 from app.db.database import AsyncSessionLocal
 from app.models.entities import Soup
 from app.services.case_profile import build_local_case_profile
 from app.services.soup_parser import parse_soup_document
 
-
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 BUILTINS = [
     {
@@ -86,7 +84,7 @@ BUILTINS = [
 
 
 async def seed_builtin_soups() -> None:
-    soups_dir = PROJECT_ROOT / "soups"
+    soups_dir = get_resource_root() / "soups"
     async with AsyncSessionLocal() as db:
         for item in BUILTINS:
             source_text = (soups_dir / item["txt"]).read_text(encoding="utf-8")

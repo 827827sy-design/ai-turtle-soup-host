@@ -1,11 +1,9 @@
 from functools import lru_cache
-from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
-BACKEND_ROOT = Path(__file__).resolve().parents[2]
+from app.core.paths import get_data_root
 
 
 class Settings(BaseSettings):
@@ -31,7 +29,7 @@ class Settings(BaseSettings):
         if self.database_url_override.strip():
             return self.database_url_override.strip()
 
-        data_dir = BACKEND_ROOT / "data"
+        data_dir = get_data_root() / "data"
         data_dir.mkdir(parents=True, exist_ok=True)
         db_path = data_dir / self.local_database_file
         return f"sqlite+aiosqlite:///{db_path.as_posix()}"

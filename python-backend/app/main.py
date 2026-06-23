@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from fastapi import Request
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import is_access_authenticated, router
 from app.core.config import get_settings
+from app.core.paths import get_resource_root
 from app.db.database import create_all_tables
 from app.services.builtin_seed import seed_builtin_soups
 
@@ -45,7 +44,7 @@ async def require_api_access(request: Request, call_next):
         )
     return await call_next(request)
 
-public_dir = Path(__file__).resolve().parents[2] / "public"
+public_dir = get_resource_root() / "public"
 if public_dir.exists():
     app.mount("/", StaticFiles(directory=public_dir, html=True), name="public")
 

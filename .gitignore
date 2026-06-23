@@ -8,6 +8,8 @@ node_modules/
 .idea/
 
 dist-open-source/
+dist-exe/
+build-exe/
 server.js
 start-debug.ps1
 start-phone-tunnel.*
@@ -17,6 +19,8 @@ python-backend/.env.*
 !python-backend/.env.example
 python-backend/.venv/
 python-backend/data/
+python-backend/%SystemDrive%/
+python-backend/*.spec
 __pycache__/
 *.pyc
 
