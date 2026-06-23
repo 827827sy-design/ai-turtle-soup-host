@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes import is_access_authenticated, router
 from app.core.config import get_settings
 from app.db.database import create_all_tables
+from app.services.builtin_seed import seed_builtin_soups
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name)
@@ -52,6 +53,7 @@ if public_dir.exists():
 @app.on_event("startup")
 async def on_startup() -> None:
     await create_all_tables()
+    await seed_builtin_soups()
 
 
 @app.on_event("shutdown")

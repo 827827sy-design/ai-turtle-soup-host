@@ -21,10 +21,6 @@ const state = {
   roomPlayerMap: new Map(),
   ws: null,
   wsReconnectTimer: null,
-  supabaseUrl: "",
-  supabaseAnonKey: "",
-  supabaseClient: null,
-  supabaseChannel: null,
   roomPollTimer: null,
   renderedMessageIds: new Set(),
   activeThinkingJobId: "",
@@ -521,8 +517,6 @@ async function loadConfig() {
     state.serverHasApiKey = Boolean(config.hasApiKey);
     state.importModel = config.importModel || state.importModel;
     state.askModel = config.askModel || state.askModel;
-    state.supabaseUrl = config.supabase?.url || "";
-    state.supabaseAnonKey = config.supabase?.anonKey || "";
     updateApiKeyStatus();
     if (!hasRuntimeApiKey()) {
       window.setTimeout(() => showApiKeyModal(), 120);
@@ -902,11 +896,6 @@ function connectRoomSocket() {
   leaveRoomConnection({ keepRoomState: true });
   if (!state.roomCode || !state.playerToken) return;
 
-  if (state.supabaseUrl && state.supabaseAnonKey && state.roomId) {
-    connectSupabaseRealtime();
-    return;
-  }
-
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const socket = new WebSocket(`${protocol}//${window.location.host}/ws/rooms/${encodeURIComponent(state.roomCode)}?player_token=${encodeURIComponent(state.playerToken)}`);
   state.ws = socket;
@@ -936,59 +925,6 @@ function connectRoomSocket() {
     state.roomStatus = "offline";
     renderRoomChrome();
   });
-}
-
-async function connectSupabaseRealtime() {
-  state.roomStatus = "connecting";
-  renderRoomChrome();
-
-  try {
-    if (!state.supabaseClient) {
-      const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-      state.supabaseClient = createClient(state.supabaseUrl, state.supabaseAnonKey, {
-        auth: { persistSession: false, autoRefreshToken: false }
-      });
-    }
-
-    const channel = state.supabaseClient
-      .channel(`room-${state.roomId}-${state.playerId || "guest"}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `room_id=eq.${state.roomId}` }, () => {
-        removeThinkingIndicator(null, els.chatWrap);
-        removeThinkingIndicator(null, els.readerChatLog);
-        refreshRoomSnapshotQuietly();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "room_players", filter: `room_id=eq.${state.roomId}` }, () => {
-        refreshRoomSnapshotQuietly();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "ask_jobs", filter: `room_id=eq.${state.roomId}` }, (payload) => {
-        const job = payload.new || {};
-        if (job.status === "running") {
-          state.activeThinkingJobId = job.id || "";
-          showThinkingIndicator(els.chatWrap);
-          if (els.readerChatLog) {
-            showThinkingIndicator(els.readerChatLog);
-          }
-        }
-        if (job.status === "done" || job.status === "error") {
-          state.activeThinkingJobId = "";
-          removeThinkingIndicator(null, els.chatWrap);
-          removeThinkingIndicator(null, els.readerChatLog);
-          refreshRoomSnapshotQuietly();
-        }
-      })
-      .subscribe((status) => {
-        state.roomStatus = status === "SUBSCRIBED" ? "online" : "connecting";
-        renderRoomChrome();
-      });
-
-    state.supabaseChannel = channel;
-    state.roomPollTimer = window.setInterval(() => refreshRoomSnapshotQuietly(), 4000);
-  } catch (error) {
-    state.roomStatus = "offline";
-    renderRoomChrome();
-    state.roomPollTimer = window.setInterval(() => refreshRoomSnapshotQuietly(), 3000);
-    showToast("实时同步连接失败，已切换为轮询同步。");
-  }
 }
 
 function handleRoomEvent(rawData) {
@@ -1102,10 +1038,6 @@ function leaveRoomConnection(options = {}) {
     const socket = state.ws;
     state.ws = null;
     socket.close();
-  }
-  if (state.supabaseChannel && state.supabaseClient) {
-    state.supabaseClient.removeChannel(state.supabaseChannel);
-    state.supabaseChannel = null;
   }
   state.roomStatus = "offline";
   if (!options.keepRoomState) {

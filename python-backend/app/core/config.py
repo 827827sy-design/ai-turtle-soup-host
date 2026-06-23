@@ -1,8 +1,11 @@
 from functools import lru_cache
-from urllib.parse import quote_plus
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
@@ -10,11 +13,8 @@ class Settings(BaseSettings):
     app_env: str = "local"
     app_host: str = "0.0.0.0"
     app_port: int = 8000
-    mysql_host: str = "127.0.0.1"
-    mysql_port: int = 3306
-    mysql_user: str = "root"
-    mysql_password: str = ""
-    mysql_database: str = "turtle_soup_ai"
+    database_url_override: str = Field(default="", alias="DATABASE_URL")
+    local_database_file: str = "turtle-soup.local.db"
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_model: str = "deepseek-v4-flash"
@@ -28,10 +28,13 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> str:
-        user = quote_plus(self.mysql_user)
-        password = quote_plus(self.mysql_password)
-        auth = f"{user}:{password}" if password else user
-        return f"mysql+aiomysql://{auth}@{self.mysql_host}:{self.mysql_port}/{self.mysql_database}?charset=utf8mb4"
+        if self.database_url_override.strip():
+            return self.database_url_override.strip()
+
+        data_dir = BACKEND_ROOT / "data"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        db_path = data_dir / self.local_database_file
+        return f"sqlite+aiosqlite:///{db_path.as_posix()}"
 
     @property
     def has_ai_key(self) -> bool:

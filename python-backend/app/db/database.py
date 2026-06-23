@@ -11,7 +11,11 @@ class Base(DeclarativeBase):
 
 
 settings = get_settings()
-engine = create_async_engine(settings.database_url, pool_recycle=1800, echo=False)
+engine_options = {"echo": False}
+if not settings.database_url.startswith("sqlite+"):
+    engine_options["pool_recycle"] = 1800
+
+engine = create_async_engine(settings.database_url, **engine_options)
 AsyncSessionLocal = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
 
 

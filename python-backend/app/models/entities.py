@@ -1,8 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.mysql import LONGTEXT
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
@@ -28,12 +27,12 @@ class Soup(Base, TimestampMixin):
     mystery_type: Mapped[str] = mapped_column(String(40), default="honkaku")
     summary: Mapped[str] = mapped_column(Text, default="")
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
-    surface: Mapped[str] = mapped_column(LONGTEXT)
-    truth: Mapped[str] = mapped_column(LONGTEXT)
+    surface: Mapped[str] = mapped_column(Text)
+    truth: Mapped[str] = mapped_column(Text)
     facts: Mapped[list[str]] = mapped_column(JSON, default=list)
     misleads: Mapped[list[str]] = mapped_column(JSON, default=list)
     hints: Mapped[list[str]] = mapped_column(JSON, default=list)
-    host_manual: Mapped[str] = mapped_column(LONGTEXT, default="")
+    host_manual: Mapped[str] = mapped_column(Text, default="")
     profile: Mapped[dict] = mapped_column(JSON, default=dict)
     is_active: Mapped[int] = mapped_column(Integer, default=1)
 
@@ -94,7 +93,7 @@ class Message(Base, TimestampMixin):
         Index("ix_messages_room_created", "room_id", "created_at"),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     room_id: Mapped[str] = mapped_column(String(36), ForeignKey("rooms.id"), index=True)
     game_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("games.id"), nullable=True)
     player_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("room_players.id"), nullable=True)
@@ -102,7 +101,7 @@ class Message(Base, TimestampMixin):
     role: Mapped[str] = mapped_column(String(40))
     action: Mapped[str] = mapped_column(String(40), default="ask")
     decision: Mapped[str | None] = mapped_column(String(40), nullable=True)
-    content: Mapped[str] = mapped_column(LONGTEXT)
+    content: Mapped[str] = mapped_column(Text)
     debug_basis: Mapped[str] = mapped_column(Text, default="")
     meta: Mapped[dict] = mapped_column(JSON, default=dict)
 
@@ -119,7 +118,7 @@ class AskJob(Base, TimestampMixin):
     room_id: Mapped[str] = mapped_column(String(36), ForeignKey("rooms.id"), index=True)
     game_id: Mapped[str] = mapped_column(String(36), ForeignKey("games.id"), index=True)
     player_id: Mapped[str] = mapped_column(String(36), ForeignKey("room_players.id"), index=True)
-    question: Mapped[str] = mapped_column(LONGTEXT)
+    question: Mapped[str] = mapped_column(Text)
     action: Mapped[str] = mapped_column(String(40), default="ask")
     status: Mapped[str] = mapped_column(String(40), default="queued")
     result: Mapped[dict] = mapped_column(JSON, default=dict)
@@ -130,7 +129,7 @@ class AiCallLog(Base, TimestampMixin):
     __tablename__ = "ai_call_logs"
     __table_args__ = (Index("ix_ai_logs_game_created", "game_id", "created_at"),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     job_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("ask_jobs.id"), nullable=True)
     room_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("rooms.id"), nullable=True)
     game_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("games.id"), nullable=True)
