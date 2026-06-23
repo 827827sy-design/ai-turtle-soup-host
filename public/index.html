@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 海龟汤主持人</title>
+    <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%23141b35"/><path d="M42 18a18 18 0 1 0 0 28a14 14 0 1 1 0-28Z" fill="%23f3d889"/></svg>' />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/celestial-ui.css" />
+  </head>
+  <body>
+    <div class="auth-gate" id="authGate" hidden>
+      <form class="auth-card" id="authForm">
+        <div class="auth-mark" aria-hidden="true">
+          <span></span>
+        </div>
+        <p class="eyebrow">Private Session</p>
+        <h2>输入访问密码</h2>
+        <p>这个临时链接会暴露到公网，先验证身份再进入主持台。</p>
+        <input type="text" name="username" value="turtle-soup" autocomplete="username" hidden />
+        <label>
+          <span>访问密码</span>
+          <input id="accessPassword" type="password" autocomplete="current-password" placeholder="请输入密码" />
+        </label>
+        <button type="submit" class="primary-button">进入主持台</button>
+        <small id="authError" role="alert"></small>
+      </form>
+    </div>
+
+    <div class="api-key-modal" id="apiKeyModal" hidden>
+      <form class="api-key-card" id="apiKeyForm">
+        <button class="type-popover-close" id="apiKeyCloseButton" type="button" aria-label="关闭 API Key 设置">×</button>
+        <p class="eyebrow">DeepSeek Access</p>
+        <h2>填写你的 API Key</h2>
+        <p>Key 只保存在当前浏览器，用请求头发给本地后端；导入/梳理汤本建议 Pro，正式问答默认 Flash。</p>
+        <label>
+          <span>DeepSeek API Key</span>
+          <input id="apiKeyInput" type="password" autocomplete="off" placeholder="sk-..." />
+        </label>
+        <div class="model-route-card">
+          <span>导入/梳理：deepseek-v4-pro</span>
+          <span>主持问答：deepseek-v4-flash</span>
+        </div>
+        <div class="button-row">
+          <button type="button" class="ghost-button" id="apiKeyClearButton">清除</button>
+          <button type="submit" class="primary-button">保存并开始</button>
+        </div>
+      </form>
+    </div>
+
+    <main class="app-shell drawer-open">
+      <button class="drawer-toggle" id="drawerToggle" type="button" aria-label="打开换本面板">
+        <span>☰</span>
+        <strong>换本</strong>
+      </button>
+      <section class="left-panel">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <span></span>
+          </div>
+          <div>
+            <p class="eyebrow">AI Turtle Soup Host</p>
+            <h1>海龟汤主持台</h1>
+          </div>
+          <button class="drawer-close" id="drawerCloseButton" type="button">收起</button>
+        </div>
+
+        <div class="config-card" id="configCard">
+          <div>
+            <span class="status-dot" id="statusDot"></span>
+            <strong id="configTitle">正在读取配置</strong>
+          </div>
+          <p id="configText">DeepSeek Key 可由使用者在本机浏览器填写。</p>
+          <button class="ghost-button api-key-open" id="apiKeyOpenButton" type="button">设置 API Key</button>
+        </div>
+
+        <form class="import-card" id="importForm">
+          <div class="section-title">
+            <span>1</span>
+            <h2>导入一份汤</h2>
+          </div>
+
+          <div class="builtin-library">
+            <div>
+              <p class="eyebrow">Fixed Case</p>
+              <strong>固定汤库</strong>
+            </div>
+            <div class="builtin-list" id="builtinList">
+              <button type="button" class="builtin-card" disabled>正在读取内置汤...</button>
+            </div>
+          </div>
+
+          <div class="room-entry-card">
+            <div>
+              <p class="eyebrow">Multiplayer Room</p>
+              <strong>多人房间</strong>
+            </div>
+            <label>
+              <span>你的昵称</span>
+              <input id="playerNameInput" type="text" maxlength="20" autocomplete="nickname" placeholder="例如：海棠" />
+            </label>
+            <div class="room-join-row">
+              <input id="roomCodeInput" type="text" maxlength="12" autocomplete="off" placeholder="输入房间码" />
+              <button type="button" class="ghost-button" id="joinRoomButton">加入</button>
+            </div>
+            <button type="button" class="ghost-button" id="createUploadRoomButton">用上传文本开多人房间</button>
+            <small id="roomEntryHint">固定汤卡片右侧点“开房间”，或输入房间码加入朋友的局。</small>
+          </div>
+
+          <label class="file-drop" for="fileInput">
+            <input id="fileInput" type="file" accept=".txt,.md,.text" />
+            <span class="file-icon" aria-hidden="true">TXT</span>
+            <strong id="fileName">选择汤文件</strong>
+            <small>支持 .txt / .md，也可以直接粘贴</small>
+          </label>
+
+          <textarea id="sourceText" placeholder="在这里粘贴：标题、汤面、汤底、关键事实、提示..."></textarea>
+
+          <div class="button-row">
+            <button type="button" class="ghost-button" id="loadSampleButton">载入示例</button>
+            <button type="button" class="ghost-button reset-button" id="resetGameButton">退出本局</button>
+            <button type="submit" class="primary-button">开始主持</button>
+          </div>
+        </form>
+
+        <div class="rules-panel">
+          <div class="section-title compact">
+            <span>2</span>
+            <h2>主持规则</h2>
+          </div>
+          <ul>
+            <li>AI 只展示汤面，汤底留在后端会话中。</li>
+            <li>普通提问优先回答“是 / 否 / 无关 / 部分正确”。</li>
+            <li>说“我要提交最终答案”后，AI 会开始判定。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="game-panel">
+        <header class="case-header">
+          <div class="case-title-block">
+            <p class="eyebrow">Current Case</p>
+            <div class="case-title-row">
+              <h2 id="caseTitle">等待导入海龟汤</h2>
+              <button type="button" class="type-pill case-type-pill" id="caseTypeTag" hidden>本格</button>
+              <button type="button" class="reader-open-button" id="readerOpenButton">读汤面</button>
+            </div>
+          </div>
+          <div class="case-stats">
+            <span><strong id="questionCount">0</strong> 问</span>
+            <span><strong id="progressValue">0</strong>%</span>
+            <span class="room-code-stat" id="roomCodeStat" hidden>房间 <strong id="roomCodeValue">------</strong></span>
+          </div>
+        </header>
+
+        <div class="room-bar" id="roomBar" hidden>
+          <div class="room-summary">
+            <p class="eyebrow">Room</p>
+            <strong id="roomStatusText">未进入多人房间</strong>
+          </div>
+          <div class="player-list" id="playerList"></div>
+          <div class="room-actions">
+            <button type="button" class="ghost-button" id="renamePlayerButton" aria-expanded="false" aria-controls="renameForm">改名</button>
+            <button type="button" class="ghost-button" id="copyRoomCodeButton">复制房间码</button>
+          </div>
+          <form class="rename-form" id="renameForm" hidden>
+            <label for="renameInput">新昵称</label>
+            <input id="renameInput" type="text" maxlength="20" autocomplete="nickname" />
+            <button type="submit" class="primary-button">保存</button>
+            <button type="button" class="ghost-button" id="renameCancelButton">取消</button>
+          </form>
+        </div>
+
+        <article class="surface-board" id="surfaceBoard">
+          <div class="board-lines" aria-hidden="true"></div>
+          <p>导入文件后，这里只会显示汤面。汤底不会出现在玩家界面。</p>
+        </article>
+
+        <div class="chat-wrap" id="chatWrap">
+          <div class="empty-state">
+            <div class="empty-visual" aria-hidden="true"></div>
+            <h3>主持人还在等汤</h3>
+            <p>上传或粘贴一份包含汤面和汤底的文本，就可以开始提问。</p>
+          </div>
+        </div>
+
+        <form class="chat-form" id="chatForm">
+          <div class="quick-actions">
+            <button type="button" data-action="hint">要一个提示</button>
+            <button type="button" data-action="final">提交最终答案</button>
+            <button type="button" data-action="reveal">放弃并揭晓</button>
+          </div>
+          <div class="input-row">
+            <textarea id="questionInput" placeholder="例如：妻子是主动离开家的吗？" rows="1"></textarea>
+            <button type="submit" class="send-button chat-send-button" id="chatSendButton">发送</button>
+            <button type="button" class="send-button ask-host-button" id="askHostButton">@主持</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <div class="opening-veil" id="openingVeil" aria-hidden="true">
+      <div class="opening-stage">
+        <div class="opening-sigil" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <p class="eyebrow">Case Opening</p>
+        <strong id="openingTitle">案卷开启中</strong>
+        <small>汤面展开，汤底封存</small>
+      </div>
+    </div>
+
+    <section class="mobile-reader" id="mobileReader" hidden aria-hidden="true">
+      <header class="reader-header">
+        <div>
+          <p class="eyebrow">Reading Mode</p>
+          <h2 id="readerTitle">汤面</h2>
+        </div>
+        <button type="button" class="reader-close-button" id="readerCloseButton">回到对话</button>
+      </header>
+
+      <article class="reader-surface">
+        <div class="board-lines" aria-hidden="true"></div>
+        <p id="readerSurfaceText"></p>
+      </article>
+
+      <button type="button" class="reader-ask-fab" id="readerAskFab" aria-expanded="false" aria-controls="readerChatSheet">问</button>
+
+      <section class="reader-chat-sheet" id="readerChatSheet" hidden aria-label="向主持人提问">
+        <header>
+          <div>
+            <p class="eyebrow">Ask Host</p>
+            <strong>向主持人提问</strong>
+          </div>
+          <button type="button" id="readerChatClose">收起</button>
+        </header>
+
+        <div class="reader-chat-log" id="readerChatLog"></div>
+
+        <div class="reader-quick-actions">
+          <button type="button" data-reader-action="hint">提示</button>
+          <button type="button" data-reader-action="final">最终答案</button>
+          <button type="button" data-reader-action="reveal">揭晓</button>
+        </div>
+
+        <form class="reader-chat-form" id="readerChatForm">
+          <textarea id="readerQuestionInput" placeholder="边读汤面边提问..." rows="1"></textarea>
+          <button type="submit">发送</button>
+        </form>
+      </section>
+    </section>
+
+    <div class="type-popover" id="typeInfoPopover" hidden role="dialog" aria-modal="true" aria-labelledby="typeInfoTitle">
+      <div class="type-popover-card">
+        <button class="type-popover-close" id="typeInfoClose" type="button" aria-label="关闭类型说明">×</button>
+        <p class="eyebrow">海龟汤类型</p>
+        <h2 id="typeInfoTitle">本格</h2>
+        <p id="typeInfoText"></p>
+      </div>
+    </div>
+
+    <template id="messageTemplate">
+      <div class="message">
+        <div class="message-meta"></div>
+        <div class="message-body"></div>
+      </div>
+    </template>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

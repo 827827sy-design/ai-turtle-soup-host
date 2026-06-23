@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>主持人调试后台</title>
+    <link rel="stylesheet" href="/debug.css" />
+  </head>
+  <body>
+    <main class="debug-shell">
+      <header class="debug-header">
+        <div>
+          <p class="eyebrow">Host Debug Console</p>
+          <h1>主持人调试后台</h1>
+          <p>查看每次提问的裁判轨迹、模型原始输出和安全判定依据摘要。</p>
+        </div>
+        <div class="header-actions">
+          <a href="/" class="ghost-link">返回主持台</a>
+          <button type="button" id="refreshButton">刷新</button>
+        </div>
+      </header>
+
+      <section class="auth-panel" id="authPanel" hidden>
+        <form id="authForm" class="auth-card">
+          <h2>输入访问密码</h2>
+          <p>调试后台包含汤底相关线索，需要先验证身份。</p>
+          <input id="accessPassword" type="password" placeholder="访问密码" autocomplete="current-password" />
+          <button type="submit">进入后台</button>
+          <small id="authError"></small>
+        </form>
+      </section>
+
+      <section class="debug-grid" id="debugGrid" hidden>
+        <aside class="log-list-panel">
+          <div class="toolbar">
+            <label>
+              类型
+              <select id="typeSelect">
+                <option value="ask">问答日志</option>
+                <option value="case_profile">开局主持卡</option>
+                <option value="all">全部</option>
+              </select>
+            </label>
+            <label>
+              条数
+              <select id="limitSelect">
+                <option>50</option>
+                <option selected>80</option>
+                <option>150</option>
+                <option>300</option>
+              </select>
+            </label>
+          </div>
+          <div class="status-line" id="statusLine">正在读取日志...</div>
+          <div class="log-list" id="logList"></div>
+        </aside>
+
+        <article class="detail-panel" id="detailPanel">
+          <div class="empty-detail">
+            <h2>选择一条日志</h2>
+            <p>这里会展示模型输入后的安全审计信息。不会展示隐藏逐字思考链。</p>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <template id="logItemTemplate">
+      <button type="button" class="log-item">
+        <span class="log-time"></span>
+        <strong class="log-title"></strong>
+        <small class="log-question"></small>
+        <span class="log-decision"></span>
+      </button>
+    </template>
+
+    <script src="/debug.js" type="module"></script>
+  </body>
+</html>

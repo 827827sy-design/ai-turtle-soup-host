@@ -1,0 +1,16 @@
+{
+  "name": "ai-turtle-soup-host",
+  "version": "0.1.0",
+  "private": false,
+  "description": "AI turtle soup host web app with single-player, multiplayer rooms, WebSocket sync, and DeepSeek judging.",
+  "type": "module",
+  "scripts": {
+    "start": "powershell -ExecutionPolicy Bypass -File ./start-turtle-soup.ps1",
+    "cloud:seed": "node scripts/seed-supabase-builtins.mjs",
+    "check:cloud": "node --check api/index.js && node --check api/_lib/rooms.js && node --check api/_lib/ai-host.js && node --check public/app.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
